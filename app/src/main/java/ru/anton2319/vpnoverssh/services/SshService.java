@@ -152,10 +152,11 @@ public class SshService extends Service {
                 try {
                     System.setProperty("user.home", getFilesDir().getAbsolutePath());
                     initiateSSH(intent);
+                    // Park the thread until interrupted (the shutdown signal).
+                    // The SSH connection and forwarder run on their own threads,
+                    // so sleeping here keeps this one off the CPU.
                     while (true) {
-                        if (Thread.interrupted()) {
-                            throw new InterruptedException();
-                        }
+                        Thread.sleep(Long.MAX_VALUE);
                     }
                 } catch (IOException | RuntimeException e) {
                     e.printStackTrace();

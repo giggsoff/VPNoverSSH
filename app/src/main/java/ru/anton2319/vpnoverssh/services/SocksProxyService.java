@@ -158,13 +158,14 @@ public class SocksProxyService extends VpnService {
             engine.Engine.insert(key);
             engine.Engine.start();
 
+            // Park the thread until it is interrupted (the shutdown signal).
+            // Sleeping rather than spinning keeps this off the CPU while the
+            // tunnel is up; the engine runs on its own native threads.
             while (true) {
-                if (Thread.interrupted()) {
-                    Log.d(TAG, "Interruption signal received");
-                    throw new InterruptedException();
-                }
+                Thread.sleep(Long.MAX_VALUE);
             }
         } catch (InterruptedException e) {
+            Log.d(TAG, "Interruption signal received");
             Log.d(TAG, "Stopping service");
             onDestroy();
         } catch (Exception e) {
