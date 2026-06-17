@@ -20,4 +20,21 @@
         app:summary="@string/apps_description"
         app:useSimpleSummaryProvider="true" />
 
+    <SwitchPreferenceCompat
+        app:key="udp_mode"
+        app:icon="@drawable/baseline_dns_24"
+        app:title="@string/udp_mode_title"
+        app:summary="@string/udp_mode_description"
+        app:singleLineTitle="false"
+        app:defaultValue="false" />
+
+    <EditTextPreference
+        app:key="gost_port"
+        app:icon="@drawable/baseline_dns_24"
+        app:title="@string/gost_port_title"
+        app:summary="@string/gost_port_description"
+        app:dependency="udp_mode"
+        app:useSimpleSummaryProvider="true"
+        app:defaultValue="8000" />
+
 </PreferenceScreen>

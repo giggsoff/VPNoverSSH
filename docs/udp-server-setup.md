@@ -7,8 +7,10 @@ helper on the server that relays **UDP encapsulated inside a TCP connection**,
 which can then ride the SSH tunnel.
 
 This guide uses [gost](https://github.com/go-gost/gost) as that helper. It runs
-a UDP-capable SOCKS5 proxy bound to `localhost`, reachable only through your
-existing SSH connection — so it opens **no new public ports**.
+a **relay** listener bound to `localhost`, reachable only through your existing
+SSH connection — so it opens **no new public ports**. The bundled tun2socks
+library speaks the gost relay protocol directly (`relay://`), which carries UDP
+over the TCP connection, so no extra client software is needed.
 
 > **Heads up — trade-offs**
 > - UDP-over-TCP suffers head-of-line blocking: a single lost packet stalls the
@@ -44,14 +46,15 @@ gost -V   # verify it runs
 
 ## 2. Quick test (foreground)
 
-Run gost as a UDP-capable SOCKS5 proxy bound to localhost only:
+Run gost as a relay listener bound to localhost only:
 
 ```sh
-gost -L "socks5://127.0.0.1:8000?udp=true"
+gost -L "relay://127.0.0.1:8000"
 ```
 
-Binding to `127.0.0.1` is important: the proxy must **not** be exposed to the
-public internet. It is reached only through the SSH tunnel.
+Binding to `127.0.0.1` is important: the relay must **not** be exposed to the
+public internet. It is reached only through the SSH tunnel. No TLS is needed on
+the relay because the SSH tunnel already encrypts everything.
 
 Leave this running while you test from the app (see
 [Client side](#4-client-side) below). Once it works, set it up as a service.
@@ -69,12 +72,12 @@ Create `/etc/systemd/system/gost.service`:
 
 ```ini
 [Unit]
-Description=gost UDP-over-TCP SOCKS5 proxy (localhost only)
+Description=gost UDP-over-TCP relay (localhost only)
 After=network-online.target
 Wants=network-online.target
 
 [Service]
-ExecStart=/usr/local/bin/gost -L "socks5://127.0.0.1:8000?udp=true"
+ExecStart=/usr/local/bin/gost -L "relay://127.0.0.1:8000"
 User=gost
 Restart=on-failure
 RestartSec=2
@@ -106,13 +109,14 @@ nc -vz YOUR_SERVER_PUBLIC_IP 8000   # expected: connection refused / timeout
 
 ## 4. Client side
 
-In the app's VPN preferences, enable UDP mode and point it at the gost port
-you chose (`8000` above). The app forwards that port over the existing SSH
-connection and runs a local UDP-capable SOCKS5 client against it, so both TCP
-and UDP traffic flow through the tunnel.
+In the app's **VPN preferences**:
 
-> The in-app UDP toggle is implemented separately; this document only covers
-> the server component it depends on.
+1. Enable **UDP support (gost relay)**.
+2. Set **gost relay port** to the port you chose (`8000` above).
+
+The app forwards that port over the existing SSH connection and points its
+bundled tun2socks engine at it using the gost relay protocol, so both TCP and
+UDP traffic flow through the tunnel. No other client configuration is needed.
 
 ## 5. Updating / removing gost
 
@@ -134,8 +138,8 @@ sudo rm /usr/local/bin/gost
 - **`ss` shows `0.0.0.0:8000`** — you bound to all interfaces. Use
   `127.0.0.1:8000` in the `-L` address so the proxy is only reachable through
   SSH.
-- **TCP works but UDP doesn't** — confirm `?udp=true` is present in the gost
-  `-L` address and that your gost version supports it (`gost -V`).
+- **TCP works but UDP doesn't** — confirm the listener uses the `relay://`
+  scheme (not `socks5://`) and matches the port set in the app.
 - **`journalctl -u gost.service`** shows gost's logs if the service fails to
   start.
 - **Real-time UDP feels worse than without the tunnel** — expected; see the

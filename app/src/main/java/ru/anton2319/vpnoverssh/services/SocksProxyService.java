@@ -127,6 +127,11 @@ public class SocksProxyService extends VpnService {
             String socksHostname = "127.0.0.1";
             int socksPort = Integer.parseInt(Optional.of(sharedPreferences.getString("forwarder_port", "1080")).orElse("1080"));
 
+            // In UDP mode the local port is a gost relay forward (UDP-over-TCP);
+            // otherwise it is the SSH dynamic SOCKS5 forward (TCP only).
+            boolean udpMode = sharedPreferences.getBoolean("udp_mode", false);
+            String proxyUrl = (udpMode ? "relay://" : "socks5://") + socksHostname + ":" + socksPort;
+
             // Initialize proxy
             engine.Key key = new engine.Key();
             key.setMark(0);
@@ -134,7 +139,7 @@ public class SocksProxyService extends VpnService {
             key.setDevice("fd://" + vpnInterface.getFd());
             key.setInterface("");
             key.setLogLevel("warn");
-            key.setProxy("socks5://127.0.0.1:"+socksPort);
+            key.setProxy(proxyUrl);
             key.setRestAPI("");
             key.setTCPSendBufferSize("");
             key.setTCPReceiveBufferSize("");

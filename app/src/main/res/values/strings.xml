@@ -11,6 +11,10 @@
     <!-- VPN Preferences -->
     <string name="dns_title">DNS Resolver IP</string>
     <string name="dns_ip_description">Use a custom DNS server. Leave empty to use defaults. Warning! DNS queries will always bypass VPN.</string>
+    <string name="udp_mode_title">UDP support (gost relay)</string>
+    <string name="udp_mode_description">Tunnel UDP as well as TCP. Requires a gost relay running on the server. See docs/udp-server-setup.md. Real-time UDP (games, VoIP) may perform worse due to UDP-over-TCP.</string>
+    <string name="gost_port_title">gost relay port</string>
+    <string name="gost_port_description">The localhost port the gost relay listens on at the server (default 8000).</string>
     <string name="apps_title">Included Apps</string>
     <string name="apps_description">Choose which apps will use the tunnel and which will connect directly. By default, all apps are included in the tunnel</string>
     <string name="filter_apps_hint">Filter by name or package</string>

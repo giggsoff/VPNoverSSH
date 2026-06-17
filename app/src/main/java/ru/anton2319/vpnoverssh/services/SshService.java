@@ -10,6 +10,7 @@ import androidx.preference.PreferenceManager;
 
 import com.trilead.ssh2.Connection;
 import com.trilead.ssh2.DynamicPortForwarder;
+import com.trilead.ssh2.LocalPortForwarder;
 
 import java.io.IOException;
 import java.util.Optional;
@@ -22,6 +23,7 @@ public class SshService extends Service {
     Thread sshThread;
     Connection conn;
     DynamicPortForwarder forwarder;
+    LocalPortForwarder localForwarder;
     SharedPreferences sharedPreferences;
 
 
@@ -112,8 +114,20 @@ public class SshService extends Service {
         }
 
         // TODO: assign port automatically instead of using 1080
-        forwarder = conn.createDynamicPortForwarder(Integer.parseInt(Optional.of(sharedPreferences.getString("forwarder_port", "1080")).orElse("1080")));
-        PortForward.getInstance().setForwarder(forwarder);
+        int forwarderPort = Integer.parseInt(Optional.of(sharedPreferences.getString("forwarder_port", "1080")).orElse("1080"));
+
+        if (sharedPreferences.getBoolean("udp_mode", false)) {
+            // UDP mode: forward a local TCP port to the gost relay running on the
+            // server (localhost there). tun2socks speaks the gost relay protocol
+            // over this single TCP stream, which carries both TCP and UDP.
+            int gostPort = Integer.parseInt(Optional.of(sharedPreferences.getString("gost_port", "8000")).orElse("8000"));
+            localForwarder = conn.createLocalPortForwarder(forwarderPort, "127.0.0.1", gostPort);
+            PortForward.getInstance().setLocalForwarder(localForwarder);
+        } else {
+            // TCP-only mode: SSH dynamic forward (a localhost SOCKS5 server).
+            forwarder = conn.createDynamicPortForwarder(forwarderPort);
+            PortForward.getInstance().setForwarder(forwarder);
+        }
     }
 
     @Override
@@ -149,8 +163,16 @@ public class SshService extends Service {
                 } catch (InterruptedException e) {
                     conn = PortForward.getInstance().getConn();
                     forwarder = PortForward.getInstance().getForwarder();
-                    conn.close();
-                    forwarder.close();
+                    localForwarder = PortForward.getInstance().getLocalForwarder();
+                    if (conn != null) {
+                        conn.close();
+                    }
+                    if (forwarder != null) {
+                        forwarder.close();
+                    }
+                    if (localForwarder != null) {
+                        localForwarder.close();
+                    }
                     stopSelf();
                 }
             }

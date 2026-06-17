@@ -2,6 +2,7 @@ package ru.anton2319.vpnoverssh.data.singleton;
 
 import com.trilead.ssh2.Connection;
 import com.trilead.ssh2.DynamicPortForwarder;
+import com.trilead.ssh2.LocalPortForwarder;
 
 public class PortForward {
     private static volatile PortForward instance = null;
@@ -10,6 +11,7 @@ public class PortForward {
     private Thread sshThread;
     private Connection conn;
     private DynamicPortForwarder forwarder;
+    private LocalPortForwarder localForwarder;
 
 
     private PortForward() {}
@@ -47,5 +49,13 @@ public class PortForward {
 
     public DynamicPortForwarder getForwarder() {
         return forwarder;
+    }
+
+    public void setLocalForwarder(LocalPortForwarder localForwarder) {
+        this.localForwarder = localForwarder;
+    }
+
+    public LocalPortForwarder getLocalForwarder() {
+        return localForwarder;
     }
 }
