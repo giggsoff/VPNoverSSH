@@ -112,7 +112,7 @@ public class SocksProxyService extends VpnService {
             }
             if (getSelectedAppsFuture.get().isEmpty()) {
                 builder.addDnsServer(getDnsIpFuture.get())
-                        .addDisallowedApplication("ru.anton2319.vpnoverssh");
+                        .addDisallowedApplication(getPackageName());
             }
             else {
                 for (String packageName : getSelectedAppsFuture.get()) {
