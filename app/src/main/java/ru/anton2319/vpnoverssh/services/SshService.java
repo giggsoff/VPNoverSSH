@@ -27,6 +27,14 @@ public class SshService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        // Android may restart a START_STICKY service with a null intent (e.g.
+        // after the process is killed). Without the connection extras there is
+        // nothing to connect to, so bail out instead of NPE-ing in initiateSSH.
+        if (intent == null) {
+            Log.d(TAG, "Restarted with null intent, nothing to do");
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         sharedPreferences = PreferenceManager.getDefaultSharedPreferences(this);
         // Start the SSH tunneling code
         sshThread = PortForward.getInstance().getSshThread();

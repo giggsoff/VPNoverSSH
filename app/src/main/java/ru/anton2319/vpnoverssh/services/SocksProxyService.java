@@ -133,7 +133,7 @@ public class SocksProxyService extends VpnService {
             key.setMTU(1500);
             key.setDevice("fd://" + vpnInterface.getFd());
             key.setInterface("");
-            key.setLogLevel("warning");
+            key.setLogLevel("warn");
             key.setProxy("socks5://127.0.0.1:"+socksPort);
             key.setRestAPI("");
             key.setTCPSendBufferSize("");
