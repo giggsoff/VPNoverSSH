@@ -19,6 +19,8 @@ Then, using [tun2socks](https://github.com/xjasonlyu/tun2socks) library as socks
 ### Lack of UDP support
 With no additional server setup, this app cannot tunnel any UDP traffic, which makes it useless for everyday web browsing because services such as YouTube, Twitch, Netflix, and other streaming platforms will not work, as well as many multiplayer games, and other services that rely on UDP to deliver its content.
 
+UDP can be tunnelled with a small helper (gost) installed on the server. See [docs/udp-server-setup.md](docs/udp-server-setup.md) for Ubuntu setup instructions and the trade-offs.
+
 ### Low speed
 OpenSSH uses strong encryption, TCP protocol, and typically runs in userspace, all of which dramaticaly slows down your connection. Expect around 10x slowdown. 
 
