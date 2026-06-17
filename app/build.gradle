@@ -2,12 +2,12 @@ plugins {
     id 'com.android.application'
 }
 android {
-    ndkVersion "25.2.9519653"
     namespace 'ru.anton2319.vpnoverssh'
-    compileSdk 33
+    compileSdk 35
 
     packagingOptions {
         exclude 'META-INF/DEPENDENCIES'
+        exclude 'META-INF/versions/9/OSGI-INF/MANIFEST.MF'
         jniLibs {
             useLegacyPackaging = true
         }
@@ -16,17 +16,12 @@ android {
     defaultConfig {
         applicationId "ru.anton2319.vpnoverssh"
         minSdk 26
-        targetSdk 33
+        targetSdk 35
         versionCode 1
         versionName "1.0"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
-
-    dexOptions {
-        preDexLibraries = false
-    }
-
 
     buildTypes {
         release {
@@ -42,18 +37,18 @@ android {
 
 dependencies {
     implementation (name:'tun2socks', ext:'aar')
-    implementation 'androidx.appcompat:appcompat:1.6.1'
-    implementation 'commons-net:commons-net:3.9.0'
-    implementation 'com.google.android.material:material:1.8.0'
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'commons-net:commons-net:3.13.0'
+    implementation 'com.google.android.material:material:1.12.0'
     implementation 'com.github.Mamoon-Alhawamdeh:AmazingSpinner:2.0.0'
-    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
-    implementation 'org.connectbot:sshlib:2.2.21'
-    implementation 'org.bouncycastle:bcprov-jdk15on:1.70'
-    implementation 'com.google.code.gson:gson:2.10.1'
-    implementation 'androidx.preference:preference:1.2.0'
-    implementation 'androidx.recyclerview:recyclerview'
-    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.1'
+    implementation 'org.connectbot:sshlib:2.2.48'
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.84'
+    implementation 'com.google.code.gson:gson:2.14.0'
+    implementation 'androidx.preference:preference:1.2.1'
+    implementation 'androidx.recyclerview:recyclerview:1.4.0'
+    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.2.0'
     testImplementation 'junit:junit:4.13.2'
-    androidTestImplementation 'androidx.test.ext:junit:1.1.5'
-    androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.1'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
 }
