@@ -14,4 +14,24 @@
         <item>reply</item>
         <item>reply_all</item>
     </string-array>
+
+    <!-- SSH cipher selection. The "auto" value means do not override sshlib's
+         default negotiation (chacha20-poly1305 wins against modern servers). -->
+    <string-array name="ssh_cipher_entries">
+        <item>Automatic (server preference)</item>
+        <item>chacha20-poly1305@openssh.com</item>
+        <item>aes128-gcm@openssh.com (fast on AES hardware)</item>
+        <item>aes256-gcm@openssh.com</item>
+        <item>aes128-ctr</item>
+        <item>aes256-ctr</item>
+    </string-array>
+
+    <string-array name="ssh_cipher_values">
+        <item>auto</item>
+        <item>chacha20-poly1305@openssh.com</item>
+        <item>aes128-gcm@openssh.com</item>
+        <item>aes256-gcm@openssh.com</item>
+        <item>aes128-ctr</item>
+        <item>aes256-ctr</item>
+    </string-array>
 </resources>

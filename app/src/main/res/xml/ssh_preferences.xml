@@ -13,4 +13,16 @@
         app:useSimpleSummaryProvider="true"
         />
 
+    <ListPreference
+        app:key="ssh_cipher"
+        app:icon="@drawable/baseline_dns_24"
+        app:title="@string/ssh_cipher_title"
+        app:dialogTitle="@string/ssh_cipher_title"
+        app:entries="@array/ssh_cipher_entries"
+        app:entryValues="@array/ssh_cipher_values"
+        app:defaultValue="auto"
+        app:useSimpleSummaryProvider="true"
+        app:singleLineTitle="false"
+        />
+
 </PreferenceScreen>

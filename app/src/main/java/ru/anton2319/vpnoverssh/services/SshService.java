@@ -59,6 +59,17 @@ public class SshService extends Service {
         String privateKey = intent.getStringExtra("privateKey");
 
         conn = new Connection(host, port);
+
+        // Optionally pin a single cipher to influence speed (e.g. AES-GCM on
+        // devices with AES hardware). "auto" leaves sshlib's default wish list
+        // intact, where chacha20-poly1305 is negotiated first.
+        String cipher = sharedPreferences.getString("ssh_cipher", "auto");
+        if (cipher != null && !cipher.equals("auto")) {
+            String[] ciphers = new String[]{cipher};
+            conn.setClient2ServerCiphers(ciphers);
+            conn.setServer2ClientCiphers(ciphers);
+        }
+
         conn.connect();
         PortForward.getInstance().setConn(conn);
 

@@ -20,5 +20,7 @@
     <!-- SSH Preferences -->
     <string name="forwarder_port_title">Forwarder port</string>
     <string name="forwarder_port_description">Manually assign a port for SSH forwarder. Port will be assigned automatically if empty:</string>
+    <string name="ssh_cipher_title">Cipher</string>
+    <string name="ssh_cipher_description">Encryption algorithm for the SSH connection. Automatic lets the server pick (usually ChaCha20). On devices with AES hardware, AES-GCM can be faster.</string>
 
 </resources>
