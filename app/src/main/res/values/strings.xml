@@ -13,6 +13,8 @@
     <string name="dns_ip_description">Use a custom DNS server. Leave empty to use defaults. Warning! DNS queries will always bypass VPN.</string>
     <string name="apps_title">Included Apps</string>
     <string name="apps_description">Choose which apps will use the tunnel and which will connect directly. By default, all apps are included in the tunnel</string>
+    <string name="filter_apps_hint">Filter by name or package</string>
+    <string name="show_only_included">Show only included</string>
 
 
     <!-- SSH Preferences -->

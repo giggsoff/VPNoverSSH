@@ -8,8 +8,10 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import ru.anton2319.vpnoverssh.R;
@@ -17,11 +19,16 @@ import ru.anton2319.vpnoverssh.data.AppInfo;
 
 public class AppInfoAdapter extends RecyclerView.Adapter<AppInfoAdapter.ViewHolder> {
 
+    private final List<AppInfo> fullList;
     private List<AppInfo> appInfoList;
     private Set<String> selectedApps = new HashSet<>();
 
+    private String nameQuery = "";
+    private boolean onlyIncluded = false;
+
     public AppInfoAdapter(List<AppInfo> appInfoList) {
-        this.appInfoList = appInfoList;
+        this.fullList = new ArrayList<>(appInfoList);
+        this.appInfoList = new ArrayList<>(appInfoList);
     }
 
     @NonNull
@@ -41,12 +48,22 @@ public class AppInfoAdapter extends RecyclerView.Adapter<AppInfoAdapter.ViewHold
 
         holder.itemView.setActivated(selectedApps.contains(appInfo.getPackageName()));
         holder.itemView.setOnClickListener(v -> {
-            if (selectedApps.contains(appInfo.getPackageName())) {
-                selectedApps.remove(appInfo.getPackageName());
-            } else {
-                selectedApps.add(appInfo.getPackageName());
+            int pos = holder.getBindingAdapterPosition();
+            if (pos == RecyclerView.NO_POSITION) {
+                return;
             }
-            notifyItemChanged(position);
+            AppInfo clicked = appInfoList.get(pos);
+            if (selectedApps.contains(clicked.getPackageName())) {
+                selectedApps.remove(clicked.getPackageName());
+            } else {
+                selectedApps.add(clicked.getPackageName());
+            }
+            if (onlyIncluded) {
+                // Un-included apps must drop out of the filtered view immediately.
+                applyFilter();
+            } else {
+                notifyItemChanged(pos);
+            }
         });
     }
 
@@ -74,5 +91,35 @@ public class AppInfoAdapter extends RecyclerView.Adapter<AppInfoAdapter.ViewHold
 
     public void setSelectedApps(Set<String> selectedApps) {
         this.selectedApps = selectedApps;
+        applyFilter();
+    }
+
+    public void setNameQuery(String query) {
+        nameQuery = query == null ? "" : query.trim().toLowerCase(Locale.getDefault());
+        applyFilter();
+    }
+
+    public void setOnlyIncluded(boolean onlyIncluded) {
+        this.onlyIncluded = onlyIncluded;
+        applyFilter();
+    }
+
+    private void applyFilter() {
+        List<AppInfo> filtered = new ArrayList<>();
+        for (AppInfo app : fullList) {
+            if (onlyIncluded && !selectedApps.contains(app.getPackageName())) {
+                continue;
+            }
+            if (!nameQuery.isEmpty()) {
+                String human = app.getHumanName() == null ? "" : app.getHumanName().toLowerCase(Locale.getDefault());
+                String pkg = app.getPackageName() == null ? "" : app.getPackageName().toLowerCase(Locale.getDefault());
+                if (!human.contains(nameQuery) && !pkg.contains(nameQuery)) {
+                    continue;
+                }
+            }
+            filtered.add(app);
+        }
+        appInfoList = filtered;
+        notifyDataSetChanged();
     }
 }

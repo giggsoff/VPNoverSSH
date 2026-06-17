@@ -4,8 +4,12 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.AsyncTask;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.util.Log;
 import android.view.View;
+import android.widget.CheckBox;
+import android.widget.EditText;
 
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
@@ -135,6 +139,8 @@ public class SettingsActivity extends AppCompatActivity implements
         private List<AppInfo> appInfoList;
         private ExecutorService executor = Executors.newSingleThreadExecutor();
         private SwipeRefreshLayout mSwipeRefreshLayout;
+        private EditText filterEditText;
+        private CheckBox onlyIncludedCheckBox;
 
         private Future<List<AppInfo>> getApps(Context context) {
             return executor.submit(() -> {
@@ -163,6 +169,28 @@ public class SettingsActivity extends AppCompatActivity implements
             recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
             mSwipeRefreshLayout = (SwipeRefreshLayout) getView().findViewById(R.id.swipeContainer_included_apps_recyclerview);
             mSwipeRefreshLayout.setRefreshing(true);
+
+            filterEditText = getView().findViewById(R.id.included_apps_filter);
+            onlyIncludedCheckBox = getView().findViewById(R.id.included_apps_only_included);
+            filterEditText.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) { }
+
+                @Override
+                public void afterTextChanged(Editable s) {
+                    if (adapter != null) {
+                        adapter.setNameQuery(s.toString());
+                    }
+                }
+            });
+            onlyIncludedCheckBox.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (adapter != null) {
+                    adapter.setOnlyIncluded(isChecked);
+                }
+            });
             AsyncTask.execute(new Runnable() {
                 @Override
                 public void run() {
@@ -203,6 +231,9 @@ public class SettingsActivity extends AppCompatActivity implements
                     getActivity().runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
+                            // Re-apply any filter the user set before the list finished loading.
+                            adapter.setNameQuery(filterEditText.getText().toString());
+                            adapter.setOnlyIncluded(onlyIncludedCheckBox.isChecked());
                             recyclerView.setAdapter(adapter);
                             mSwipeRefreshLayout.setRefreshing(false);
                         }
