@@ -113,6 +113,8 @@ In the app's **VPN preferences**:
 
 1. Enable **UDP support (gost relay)**.
 2. Set **gost relay port** to the port you chose (`8000` above).
+3. Optionally enable **Route DNS through tunnel** to send DNS queries through
+   the tunnel instead of bypassing it (only available with UDP support on).
 
 The app forwards that port over the existing SSH connection and points its
 bundled tun2socks engine at it using the gost relay protocol, so both TCP and

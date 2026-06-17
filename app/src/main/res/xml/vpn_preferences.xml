@@ -37,4 +37,13 @@
         app:useSimpleSummaryProvider="true"
         app:defaultValue="8000" />
 
+    <SwitchPreferenceCompat
+        app:key="dns_over_tunnel"
+        app:icon="@drawable/baseline_dns_24"
+        app:title="@string/dns_over_tunnel_title"
+        app:summary="@string/dns_over_tunnel_description"
+        app:dependency="udp_mode"
+        app:singleLineTitle="false"
+        app:defaultValue="false" />
+
 </PreferenceScreen>

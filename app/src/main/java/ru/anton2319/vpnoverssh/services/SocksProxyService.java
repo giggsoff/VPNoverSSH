@@ -102,12 +102,23 @@ public class SocksProxyService extends VpnService {
             ParcelFileDescriptor vpnInterface;
             Builder builder = new VpnService.Builder();
             builder.setMtu(1500).addAddress("26.26.26.1", 24);
+
+            boolean udpMode = sharedPreferences.getBoolean("udp_mode", false);
+            // DNS can only safely travel the tunnel when UDP is tunneled (DNS is
+            // UDP). Otherwise the resolver IP must stay excluded so queries go
+            // out directly.
+            boolean dnsOverTunnel = udpMode && sharedPreferences.getBoolean("dns_over_tunnel", false);
+
             if (android.os.Build.VERSION.SDK_INT >= 33) {
                 builder.addRoute(new IpPrefix(InetAddress.getByName("0.0.0.0"), 0));
-                builder.excludeRoute(new IpPrefix(InetAddress.getByName(getDnsIpFuture.get()), 32));
+                if (!dnsOverTunnel) {
+                    builder.excludeRoute(new IpPrefix(InetAddress.getByName(getDnsIpFuture.get()), 32));
+                }
             } else {
                 ArrayList<Long> excludedIps = new ArrayList<>();
-                excludedIps.add(ipATON(getDnsIpFuture.get()));
+                if (!dnsOverTunnel) {
+                    excludedIps.add(ipATON(getDnsIpFuture.get()));
+                }
                 addRoutesExcluding(builder, excludedIps);
             }
             if (getSelectedAppsFuture.get().isEmpty()) {
@@ -129,7 +140,6 @@ public class SocksProxyService extends VpnService {
 
             // In UDP mode the local port is a gost relay forward (UDP-over-TCP);
             // otherwise it is the SSH dynamic SOCKS5 forward (TCP only).
-            boolean udpMode = sharedPreferences.getBoolean("udp_mode", false);
             String proxyUrl = (udpMode ? "relay://" : "socks5://") + socksHostname + ":" + socksPort;
 
             // Initialize proxy
