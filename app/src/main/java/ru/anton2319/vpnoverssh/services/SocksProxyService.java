@@ -1,14 +1,24 @@
 package ru.anton2319.vpnoverssh.services;
 
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ServiceInfo;
 import android.net.IpPrefix;
 import android.net.VpnService;
 import android.os.AsyncTask;
+import android.os.Build;
 import android.os.ParcelFileDescriptor;
 import android.util.Log;
 
+import androidx.core.app.NotificationCompat;
 import androidx.preference.PreferenceManager;
+
+import ru.anton2319.vpnoverssh.MainActivity;
+import ru.anton2319.vpnoverssh.R;
 
 import java.io.IOException;
 import java.net.InetAddress;
@@ -20,6 +30,7 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import ru.anton2319.vpnoverssh.data.singleton.PortForward;
 import ru.anton2319.vpnoverssh.data.singleton.SocksPersistent;
@@ -29,10 +40,19 @@ public class SocksProxyService extends VpnService {
 
     private static final String TAG = "SocksProxyService";
 
+    private static final String NOTIFICATION_CHANNEL_ID = "vpn_status";
+    private static final int NOTIFICATION_ID = 1;
+    public static final String ACTION_DISCONNECT = "ru.anton2319.vpnoverssh.action.DISCONNECT";
+    // Broadcast sent when the tunnel state changes, so a visible UI can refresh.
+    public static final String ACTION_STATUS_CHANGED = "ru.anton2319.vpnoverssh.action.STATUS_CHANGED";
+
     private ExecutorService executor = Executors.newSingleThreadExecutor();
 
     private Thread vpnThread;
     SharedPreferences sharedPreferences;
+
+    // Guards onDestroy so the teardown sequence runs exactly once.
+    private final AtomicBoolean tornDown = new AtomicBoolean(false);
 
     public Future<String> getDnsIp(SharedPreferences sharedPreferences) {
         return executor.submit(() -> {
@@ -52,15 +72,92 @@ public class SocksProxyService extends VpnService {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        // Android may restart a START_STICKY service with a null intent (e.g.
+        // after the process is killed in the background). Re-establishing the
+        // tunnel here is pointless because the SSH forwarder it relies on is
+        // gone, so bail out instead of creating a zombie VPN.
+        if (intent == null) {
+            Log.d(TAG, "Restarted with null intent, nothing to do");
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        // Disconnect requested from the notification action. Interrupting the
+        // VPN thread runs the same teardown as the in-app disconnect button.
+        if (ACTION_DISCONNECT.equals(intent.getAction())) {
+            Log.d(TAG, "Disconnect requested from notification");
+            StatusInfo.getInstance().setActive(false);
+            Thread current = SocksPersistent.getInstance().getVpnThread();
+            if (current != null) {
+                current.interrupt();
+            } else {
+                stopSelf();
+            }
+            return START_NOT_STICKY;
+        }
         sharedPreferences = PreferenceManager.getDefaultSharedPreferences(this);
+        // Optionally run as a foreground service. This keeps the process (and
+        // thus the SSH service it shares the process with) from being killed
+        // while the app is in the background, at the cost of a persistent
+        // notification.
+        if (sharedPreferences.getBoolean("foreground_service", true)) {
+            startAsForeground();
+        }
         getSelectedAppsFuture = getSelectedApps(sharedPreferences);
         getDnsIpFuture = getDnsIp(sharedPreferences);
+        // Tear down any previous VPN thread before starting a new one, so a
+        // double-start can never leave an untracked thread parked forever.
+        Thread previous = SocksPersistent.getInstance().getVpnThread();
+        if (previous != null) {
+            previous.interrupt();
+        }
         // Start the VPN thread
         vpnThread = newVpnThread();
         SocksPersistent.getInstance().setVpnThread(vpnThread);
         vpnThread.start();
 
         return START_STICKY;
+    }
+
+    private void startAsForeground() {
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = new NotificationChannel(
+                    NOTIFICATION_CHANNEL_ID,
+                    getString(R.string.notification_channel_name),
+                    NotificationManager.IMPORTANCE_LOW);
+            channel.setDescription(getString(R.string.notification_channel_description));
+            nm.createNotificationChannel(channel);
+        }
+
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            flags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+        PendingIntent contentIntent = PendingIntent.getActivity(
+                this, 0, new Intent(this, MainActivity.class), flags);
+
+        Intent disconnectIntent = new Intent(this, SocksProxyService.class)
+                .setAction(ACTION_DISCONNECT);
+        PendingIntent disconnectPending = PendingIntent.getService(
+                this, 1, disconnectIntent, flags);
+
+        Notification notification = new NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
+                .setContentTitle(getString(R.string.notification_title))
+                .setContentText(getString(R.string.notification_text))
+                .setSmallIcon(R.drawable.vpn_key_fill0_wght400_grad0_opsz24)
+                .setContentIntent(contentIntent)
+                .addAction(R.drawable.baseline_delete_24,
+                        getString(R.string.notification_disconnect), disconnectPending)
+                .setOngoing(true)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .build();
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(NOTIFICATION_ID, notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED);
+        } else {
+            startForeground(NOTIFICATION_ID, notification);
+        }
     }
 
     @Override
@@ -75,25 +172,48 @@ public class SocksProxyService extends VpnService {
 
     @Override
     public void onDestroy() {
+        // Teardown can be reached twice (the interrupted VPN thread calls
+        // stopSelf(), and disconnect may stop the service directly). Make it
+        // idempotent so the second pass doesn't double-close and kill us.
+        if (!tornDown.compareAndSet(false, true)) {
+            return;
+        }
         Log.d(TAG, "Shutting down gracefully");
+        StatusInfo.getInstance().setActive(false);
+        // Notify a visible UI so it can flip its connect/disconnect button even
+        // when the disconnect was triggered from the notification action.
+        sendBroadcast(new Intent(ACTION_STATUS_CHANGED).setPackage(getPackageName()));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            stopForeground(STOP_FOREGROUND_REMOVE);
+        } else {
+            stopForeground(true);
+        }
+        // NOTE: we deliberately do NOT call engine.Engine.stop() here. The
+        // bundled tun2socks closes the TUN fd internally with a raw close AND
+        // wraps it in an os.File, so stopping the engine double-closes the fd;
+        // once that fd number is recycled (e.g. by the graphics stack) the
+        // second close corrupts an unrelated fd and crashes the process via
+        // fdsan. Closing the ParcelFileDescriptor below tears down the TUN
+        // interface the safe way; the engine's reads then fail and it idles.
         AsyncTask.execute(new Runnable() {
             @Override
             public void run() {
                 Intent sshIntent = StatusInfo.getInstance().getSshIntent();
-                stopService(sshIntent);
+                if (sshIntent != null) {
+                    stopService(sshIntent);
+                }
             }
         });
         try {
             ParcelFileDescriptor pfd = SocksPersistent.getInstance().getVpnInterface();
             if (pfd != null) {
                 pfd.close();
+                SocksPersistent.getInstance().setVpnInterface(null);
             }
         } catch (Exception e) {
             e.printStackTrace();
-            Log.d(TAG, "Cannot handle graceful shutdown, killing the service");
-            android.os.Process.killProcess(android.os.Process.myPid());
+            Log.d(TAG, "Failed to close the VPN interface");
         }
-
     }
 
     private void startVpn() throws IOException {

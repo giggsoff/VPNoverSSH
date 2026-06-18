@@ -12,6 +12,14 @@
         app:useSimpleSummaryProvider="true"
         app:defaultValue="1.1.1.1" />
 
+    <SwitchPreferenceCompat
+        app:key="foreground_service"
+        app:icon="@drawable/vpn_key_fill0_wght400_grad0_opsz24"
+        app:title="@string/foreground_service_title"
+        app:summary="@string/foreground_service_description"
+        app:singleLineTitle="false"
+        app:defaultValue="true" />
+
     <Preference
         app:fragment="ru.anton2319.vpnoverssh.SettingsActivity$AppsFragment"
         app:key="included_packages"

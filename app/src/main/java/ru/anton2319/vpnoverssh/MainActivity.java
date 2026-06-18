@@ -1,8 +1,13 @@
 package ru.anton2319.vpnoverssh;
 
+import android.Manifest;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
 import android.net.VpnService;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.Menu;
@@ -14,6 +19,7 @@ import android.widget.ImageButton;
 import android.widget.Spinner;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.lifecycle.MutableLiveData;
 
 import java.util.List;
@@ -40,6 +46,16 @@ public class MainActivity extends AppCompatActivity {
 
     MutableLiveData<String> connectButtonData = new MutableLiveData<>();
 
+    // Refreshes the connect/disconnect button when the tunnel state changes
+    // from outside the activity (e.g. the notification's Disconnect action).
+    private final BroadcastReceiver statusChangedReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            connectButtonData.postValue(
+                    StatusInfo.getInstance().isActive() ? "disconnect" : "connect");
+        }
+    };
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -52,6 +68,15 @@ public class MainActivity extends AppCompatActivity {
 
         vpnIntent = StatusInfo.getInstance().getVpnIntent();
         sshIntent = StatusInfo.getInstance().getSshIntent();
+
+        // Android 13+ requires runtime consent to show the foreground-service
+        // notification. The service still runs without it, but the notification
+        // is hidden, so ask once.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+        }
 
         setContentView(R.layout.activity_main);
 
@@ -138,6 +163,15 @@ public class MainActivity extends AppCompatActivity {
         } else {
             connectButtonData.postValue("connect");
         }
+        ContextCompat.registerReceiver(this, statusChangedReceiver,
+                new IntentFilter(SocksProxyService.ACTION_STATUS_CHANGED),
+                ContextCompat.RECEIVER_NOT_EXPORTED);
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        unregisterReceiver(statusChangedReceiver);
     }
 
     @Override

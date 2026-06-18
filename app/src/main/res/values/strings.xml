@@ -17,6 +17,13 @@
     <string name="gost_port_description">The localhost port the gost relay listens on at the server (default 8000).</string>
     <string name="dns_over_tunnel_title">Route DNS through tunnel</string>
     <string name="dns_over_tunnel_description">Send DNS queries through the tunnel instead of bypassing it. Requires UDP support. Improves privacy but may add latency.</string>
+    <string name="foreground_service_title">Keep alive in background</string>
+    <string name="foreground_service_description">Run as a foreground service with a persistent notification so Android does not kill the tunnel while the app is in the background. Recommended.</string>
+    <string name="notification_channel_name">VPN status</string>
+    <string name="notification_channel_description">Shows an ongoing notification while the tunnel is active</string>
+    <string name="notification_title">VPN over SSH</string>
+    <string name="notification_text">Tunnel active</string>
+    <string name="notification_disconnect">Disconnect</string>
     <string name="apps_title">Included Apps</string>
     <string name="apps_description">Choose which apps will use the tunnel and which will connect directly. By default, all apps are included in the tunnel</string>
     <string name="filter_apps_hint">Filter by name or package</string>
